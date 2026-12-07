@@ -9,15 +9,19 @@ ALLOWED_ORIGINS = "https://shutthecube.com,https://delulubeats.com,https://victo
 # The installed apps (Capacitor). They may call the API from the wrapper's
 # origin, and a sign-in started in one is returned to the app's own address.
 APP_ORIGINS = "capacitor://localhost,https://localhost"
-APP_REDIRECTS = "com.victorsaly.shutthecube://auth"
+APP_REDIRECTS = "com.victorsaly.shutthecube://auth,com.victorsaly.delulubeats://auth"
 # Bundle ids whose Sign in with Apple tokens are accepted. With none listed
 # the endpoint answers 404.
-APPLE_AUDIENCES = "com.victorsaly.shutthecube"
+APPLE_AUDIENCES = "com.victorsaly.shutthecube,com.victorsaly.delulubeats"
 # Which team and key sign the request that revokes an Apple sign-in when an
 # account is deleted. Both are identifiers, not secrets; the key itself is
 # the secret APPLE_PRIVATE_KEY.
 APPLE_TEAM_ID = "Z452L5C5VZ"
 APPLE_KEY_ID = "Q6U7WLLM9C"
+# Apps that are their own primary App ID at Apple, so that their own icon
+# shows on the sign-in sheet, each need their own key: `bundle.id=KEYID`.
+# The key's text is the secret APPLE_PRIVATE_KEY_<KEYID>.
+APPLE_APP_KEYS = "com.victorsaly.delulubeats=XWCL8869M9"
 # Public by design — it travels in the redirect URL of every sign-in. The
 # matching secret is set with `wrangler secret put` and lives only at Cloudflare.
 GOOGLE_CLIENT_ID = "840152737364-1itggkdlsvd8gq3tc5t0p53ev6iuoqrt.apps.googleusercontent.com"
@@ -32,3 +36,4 @@ database_id = "849bc4ac-c545-4a9f-b7f4-62b41aa25eba"
 #   GOOGLE_CLIENT_SECRET
 #   SESSION_SECRET
 #   APPLE_PRIVATE_KEY   the text of the Sign in with Apple .p8 key file
+#   APPLE_PRIVATE_KEY_XWCL8869M9   the same, for Delulu Beats' own key

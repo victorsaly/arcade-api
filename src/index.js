@@ -266,13 +266,15 @@ async function route(request, env, url) {
       // A player who came in through Apple is also signed out of the app at
       // Apple's end, as Apple requires. The erasure below does not wait on
       // it: if Apple cannot be reached, the data here still goes.
-      const key = appleKeyFrom(env)
-      if (key && player.apple_refresh) {
-        await revokeApple({
-          refreshToken: player.apple_refresh,
-          clientId: listOf(env.APPLE_AUDIENCES)[0],
-          key
-        })
+      if (player.apple_refresh) {
+        // The token belongs to whichever app the player signed in from, and
+        // that is not recorded. Apple only honours the request from the app
+        // that owns it, so ask as each in turn, each with its own key; the
+        // others are refused and change nothing.
+        for (const clientId of listOf(env.APPLE_AUDIENCES)) {
+          const key = appleKeyFrom(env, clientId)
+          if (key) await revokeApple({ refreshToken: player.apple_refresh, clientId, key })
+        }
       }
       await env.DB.batch([
         env.DB.prepare('DELETE FROM scores WHERE player_id = ?').bind(player.id),
@@ -375,7 +377,7 @@ async function route(request, env, url) {
 
     // The code that came with the sign-in buys the one token kept for this
     // player, so that deleting the account can revoke it at Apple too.
-    const key = appleKeyFrom(env)
+    const key = appleKeyFrom(env, identity.aud)
     if (key && typeof body?.authorizationCode === 'string') {
       const refresh = await appleRefreshToken({
         code: body.authorizationCode,

@@ -121,11 +121,32 @@ export const appleClientSecret = async (
   return `${signed}.${b64url(signature)}`
 }
 
-/** Whether this deployment holds what revocation needs. */
-export const appleKeyFrom = (env) =>
-  env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
+/**
+ * The key that signs requests to Apple on behalf of one app, or null if this
+ * deployment holds none for it.
+ *
+ * An Apple key belongs to one primary App ID. Apps grouped under that primary
+ * share it; an app that is its own primary (so that its own icon shows on the
+ * sign-in sheet) needs its own. `APPLE_APP_KEYS` lists those exceptions as
+ * `bundle.id=KEYID` pairs, and each such key's text is the secret
+ * `APPLE_PRIVATE_KEY_<KEYID>`. Every other app uses the default key.
+ */
+export const appleKeyFrom = (env, clientId) => {
+  if (!env.APPLE_TEAM_ID) return null
+  const own = (env.APPLE_APP_KEYS ?? '')
+    .split(',')
+    .map((pair) => pair.trim().split('='))
+    .find(([app, keyId]) => app === clientId && keyId)
+  if (own) {
+    const privateKey = env[`APPLE_PRIVATE_KEY_${own[1]}`]
+    // Listed but not yet uploaded: no key, rather than the wrong one. Apple
+    // would refuse another app's key anyway.
+    return privateKey ? { teamId: env.APPLE_TEAM_ID, keyId: own[1], privateKey } : null
+  }
+  return env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
     ? { teamId: env.APPLE_TEAM_ID, keyId: env.APPLE_KEY_ID, privateKey: env.APPLE_PRIVATE_KEY }
     : null
+}
 
 /**
  * Trade the one-time authorization code from a sign-in for a refresh token.

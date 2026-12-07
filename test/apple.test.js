@@ -159,3 +159,30 @@ describe('revoking an Apple sign-in', () => {
     expect(await revokeApple({ refreshToken: 'r-token', clientId: AUD, key, fetcher: down })).toBe(false)
   })
 })
+
+describe('which Apple key signs for which app', async () => {
+  const { appleKeyFrom } = await import('../src/apple.js')
+  const env = {
+    APPLE_TEAM_ID: 'TEAM',
+    APPLE_KEY_ID: 'DEFAULT',
+    APPLE_PRIVATE_KEY: 'default-key',
+    APPLE_APP_KEYS: 'com.example.second=SECOND, com.example.pending=PENDING',
+    APPLE_PRIVATE_KEY_SECOND: 'second-key'
+  }
+
+  it('uses the default key for an app with no key of its own', () => {
+    expect(appleKeyFrom(env, 'com.example.first')).toEqual({ teamId: 'TEAM', keyId: 'DEFAULT', privateKey: 'default-key' })
+  })
+
+  it('uses an app’s own key when it has one', () => {
+    expect(appleKeyFrom(env, 'com.example.second')).toEqual({ teamId: 'TEAM', keyId: 'SECOND', privateKey: 'second-key' })
+  })
+
+  it('has no key, not the wrong key, for an app whose key is not uploaded yet', () => {
+    expect(appleKeyFrom(env, 'com.example.pending')).toBeNull()
+  })
+
+  it('has no key at all without a team', () => {
+    expect(appleKeyFrom({ ...env, APPLE_TEAM_ID: '' }, 'com.example.first')).toBeNull()
+  })
+})
